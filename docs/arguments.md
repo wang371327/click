@@ -95,6 +95,50 @@ And from the command line:
    more about how to handle files in parameters.
 ```
 
+## Arguments After a Variadic
+
+A variadic argument (`nargs=-1`) takes every token that the arguments after it
+do not need. Click fills arguments in declaration order, gives the variadic
+everything that is left once the following arguments have claimed their tokens,
+then fills those arguments from left to right.
+
+```{eval-rst}
+.. click:example::
+
+    @click.command()
+    @click.argument('cities', nargs=-1)
+    @click.argument('day')
+    def trip(cities: tuple[str, ...], day: str):
+        """Plan a trip."""
+        click.echo(f"cities={cities} day={day}")
+
+And from the command line:
+
+.. click:run::
+
+    invoke(trip, args=['paris', 'kelvin', 'monday'])
+```
+
+An optional argument after a variadic still claims a token whenever one is
+left, even though it could have used its default. Pass too few tokens and the
+variadic is the one that ends up empty:
+
+| Declaration            | `paris kelvin monday`                          | `paris monday`                        |
+| ---------------------- | ---------------------------------------------- | ------------------------------------- |
+| `CITIES... DAY [UNIT]` | `cities=('paris',) day='kelvin' unit='monday'` | `cities=() day='paris' unit='monday'` |
+| `CITIES... [UNIT] DAY` | `cities=('paris',) unit='kelvin' day='monday'` | `cities=() unit='paris' day='monday'` |
+
+With even fewer tokens, Click skips the leftmost of those arguments entirely;
+if that argument is required, the command fails with a missing argument error.
+
+```{admonition} Optional Arguments Before a Variadic
+:class: warning
+
+   An optional argument declared before a *required* variadic argument is ambiguous, because either one could own the first token. Click refuses to parse the command, for any invocation including `--help`, and raises a `TypeError`: ``Parsing optional argument 'unit' before required variadic argument 'cities' is ambiguous. Use an option instead.``
+
+   With a variadic that is not required, the command parses, but the optional argument always takes the first token, so it never falls back to its default. Pass that value as an {class}`~click.Option` instead.
+```
+
 ## Argument Escape Sequences
 
 If you want to process arguments that look like options, like a file
@@ -193,4 +237,5 @@ And from the command line:
         with open('hello.txt', 'w') as f:
             f.write('Hello World from second variable!')
         invoke(echo, env={'SRC_2': 'hello.txt'})
+```
 ```
