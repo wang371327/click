@@ -238,4 +238,3 @@ And from the command line:
             f.write('Hello World from second variable!')
         invoke(echo, env={'SRC_2': 'hello.txt'})
 ```
-```
